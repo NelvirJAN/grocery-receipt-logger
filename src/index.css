@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-brand-blue: #0F52BA;
+    --color-brand-blue-dark: #0B3D8C;
+    --color-brand-blue-soft: #EBF3FF;
+    --color-brand-blue-tint: #F5F9FF;
+    --color-brand-gold: #E69500;
+    --color-brand-gold-dark: #B87300;
+    --color-brand-gold-soft: #FFF8EB;
+    --color-brand-gold-ink: #78350F;
+    --color-app-bg: #F8FAFC;
+    --color-surface: #FFFFFF;
+    --color-border: #E2E8F0;
+    --color-text: #0F172A;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}
+
+@media print {
+  @page {
+    size: auto;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .print-table thead tr,
+  .print-table tfoot tr {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .print-table th,
+  .print-table td {
+    border-color: #94a3b8 !important;
+    color: #000000 !important;
+  }
+
+  .print-input {
+    border: none !important;
+    background: transparent !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-shadow: none !important;
+  }
+}
