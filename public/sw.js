@@ -1,4 +1,4 @@
-const CACHE_NAME = "grocery-receipt-logger-v1";
+const CACHE_NAME = "grocery-receipt-logger-v2";
 const CORE_ASSETS = [
   "/",
   "/manifest.webmanifest",
@@ -11,7 +11,13 @@ self.addEventListener("install", (event) => {
     caches
       .open(CACHE_NAME)
       .then((cache) =>
-        Promise.allSettled(CORE_ASSETS.map((url) => cache.add(url)))
+        Promise.allSettled(
+          CORE_ASSETS.map((url) =>
+            fetch(url, { cache: "no-store" }).then((res) =>
+              res.ok ? cache.put(url, res) : undefined
+            )
+          )
+        )
       )
       .then(() => self.skipWaiting())
   );
@@ -56,7 +62,7 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
+      fetch(request.url, { cache: "no-store" })
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();

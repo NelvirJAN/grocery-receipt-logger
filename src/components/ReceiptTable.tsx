@@ -319,7 +319,7 @@ export function ReceiptTable({
         </table>
       </div>
 
-      <div className="no-print mt-3 flex items-center justify-between gap-2">
+      <div className="no-print mt-3 flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onClick={onAddRow}

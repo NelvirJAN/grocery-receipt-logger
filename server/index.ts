@@ -44,7 +44,9 @@ if (fs.existsSync(distIndexPath)) {
     express.static(distDir, {
       setHeaders: (res, filePath) => {
         const normalized = filePath.replace(/\\/g, "/");
-        if (normalized.endsWith(".webmanifest")) {
+        if (normalized.endsWith("/index.html")) {
+          res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+        } else if (normalized.endsWith(".webmanifest")) {
           res.setHeader("Content-Type", "application/manifest+json; charset=utf-8");
         } else if (normalized.endsWith("/sw.js")) {
           res.setHeader("Content-Type", "application/javascript; charset=utf-8");
@@ -52,6 +54,8 @@ if (fs.existsSync(distIndexPath)) {
         } else if (normalized.includes("/icons/") && normalized.endsWith(".png")) {
           res.setHeader("Content-Type", "image/png");
           res.setHeader("Cache-Control", "public, max-age=86400");
+        } else if (normalized.includes("/assets/")) {
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
         }
       },
     })
@@ -61,6 +65,7 @@ if (fs.existsSync(distIndexPath)) {
       next();
       return;
     }
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
     res.sendFile(distIndexPath);
   });
 }

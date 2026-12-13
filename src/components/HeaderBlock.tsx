@@ -65,7 +65,7 @@ export function HeaderBlock({
         <div className="no-print flex flex-wrap items-center gap-2 sm:justify-end">
           {sourceType && (
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${
+              className={`inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${
                 sourceType === "receipt"
                   ? "bg-brand-blue-soft text-brand-blue-dark ring-brand-blue/25"
                   : "bg-brand-gold-soft text-brand-gold-ink ring-brand-gold-dark/35"
@@ -87,7 +87,7 @@ export function HeaderBlock({
 
           {receiptTotal !== null && (
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${
+              className={`inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${
                 isMatched
                   ? "bg-brand-blue-soft text-brand-blue-dark ring-brand-blue/25"
                   : "bg-brand-gold-soft text-brand-gold-ink ring-brand-gold-dark/40"
