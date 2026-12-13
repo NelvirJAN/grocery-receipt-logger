@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, FileImage, Loader2, RotateCcw, Sparkles, Upload, X } from "lucide-react";
+import { Camera, Crop, FileImage, Loader2, RotateCcw, Sparkles, Upload, X } from "lucide-react";
 
 export interface QueuedImage {
   id: string;
@@ -12,6 +12,8 @@ export type ScanMode = "replace" | "append";
 interface ImageUploaderProps {
   images: QueuedImage[];
   onAddFiles: (files: FileList | File[]) => void;
+  onCapturePhoto: (file: File) => void;
+  onCropImage: (id: string) => void;
   onRemoveImage: (id: string) => void;
   onScan: () => void;
   onClearSheet: () => void;
@@ -27,6 +29,8 @@ const MAX_PHOTOS = 5;
 export function ImageUploader({
   images,
   onAddFiles,
+  onCapturePhoto,
+  onCropImage,
   onRemoveImage,
   onScan,
   onClearSheet,
@@ -111,7 +115,7 @@ export function ImageUploader({
               className="hidden"
               onChange={(e) => {
                 if (e.target.files && e.target.files.length > 0) {
-                  onAddFiles(e.target.files);
+                  onCapturePhoto(e.target.files[0]);
                   e.target.value = "";
                 }
               }}
@@ -189,6 +193,16 @@ export function ImageUploader({
                   <span className="absolute bottom-1 left-1 rounded bg-brand-blue/90 px-1.5 py-0.5 text-[10px] font-medium text-white">
                     {index + 1}
                   </span>
+                  <button
+                    type="button"
+                    disabled={isScanning}
+                    onClick={() => onCropImage(img.id)}
+                    aria-label={`Crop photo ${index + 1}`}
+                    title="Crop photo"
+                    className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-slate-900/80 text-white transition hover:bg-brand-blue disabled:opacity-50"
+                  >
+                    <Crop className="h-3 w-3" />
+                  </button>
                   <button
                     type="button"
                     disabled={isScanning}

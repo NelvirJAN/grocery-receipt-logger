@@ -3,6 +3,7 @@ import { AlertTriangle } from "lucide-react";
 import mcgiLogo from "./assets/mcgi-lacson-logo.png";
 import type { LineItem, ScanResponse, SheetData } from "../shared/types.js";
 import { HeaderBlock } from "./components/HeaderBlock.js";
+import { ImageCropModal } from "./components/ImageCropModal.js";
 import { ImageUploader, type QueuedImage, type ScanMode } from "./components/ImageUploader.js";
 import { ReceiptTable } from "./components/ReceiptTable.js";
 import { ExportToolbar } from "./components/ExportToolbar.js";
@@ -15,6 +16,10 @@ import {
 import { copyTsvToClipboard, downloadCsv } from "./utils/export.js";
 import { compressImageFile } from "./utils/imageCompression.js";
 import { downloadSheetPdf } from "./utils/pdfExport.js";
+
+type CropTarget =
+  | { mode: "capture"; file: File }
+  | { mode: "edit"; imageId: string; file: File };
 
 const DRAFT_STORAGE_KEY = "grocery-receipt-logger:draft:v1";
 const MAX_IMAGES = 5;
@@ -64,6 +69,7 @@ export function App() {
   const [copied, setCopied] = useState(false);
   const [geminiConfigured, setGeminiConfigured] = useState<boolean | null>(null);
   const [focusLastRowSignal, setFocusLastRowSignal] = useState(0);
+  const [cropTarget, setCropTarget] = useState<CropTarget | null>(null);
 
   const imagesRef = useRef<QueuedImage[]>([]);
   imagesRef.current = images;
@@ -145,6 +151,52 @@ export function App() {
       }
       return prev.filter((img) => img.id !== id);
     });
+  };
+
+  const handleCapturePhoto = (file: File) => {
+    setError(null);
+    if (!file.type.startsWith("image/")) {
+      setError("Please capture a valid image file (JPEG, PNG, or WebP).");
+      return;
+    }
+    if (images.length >= MAX_IMAGES) {
+      setError(`Maximum of ${MAX_IMAGES} photos allowed per scan.`);
+      return;
+    }
+    setCropTarget({ mode: "capture", file });
+  };
+
+  const handleCropQueuedImage = (id: string) => {
+    const target = images.find((img) => img.id === id);
+    if (!target) return;
+    setError(null);
+    setCropTarget({ mode: "edit", imageId: id, file: target.file });
+  };
+
+  const handleConfirmCrop = (croppedFile: File) => {
+    if (!cropTarget) return;
+    if (cropTarget.mode === "capture") {
+      handleAddFiles([croppedFile]);
+    } else {
+      setImages((prev) =>
+        prev.map((img) => {
+          if (img.id !== cropTarget.imageId) return img;
+          URL.revokeObjectURL(img.previewUrl);
+          return {
+            ...img,
+            file: croppedFile,
+            previewUrl: URL.createObjectURL(croppedFile),
+          };
+        })
+      );
+    }
+    setCropTarget(null);
+  };
+
+  const handleUseOriginalCaptured = () => {
+    if (!cropTarget || cropTarget.mode !== "capture") return;
+    handleAddFiles([cropTarget.file]);
+    setCropTarget(null);
   };
 
   const clearQueuedImages = () => {
@@ -329,6 +381,8 @@ export function App() {
         <ImageUploader
           images={images}
           onAddFiles={handleAddFiles}
+          onCapturePhoto={handleCapturePhoto}
+          onCropImage={handleCropQueuedImage}
           onRemoveImage={handleRemoveImage}
           onScan={handleScan}
           onClearSheet={handleClearSheet}
@@ -372,6 +426,16 @@ export function App() {
           />
         </section>
       </main>
+
+      {cropTarget && (
+        <ImageCropModal
+          file={cropTarget.file}
+          isEditingExisting={cropTarget.mode === "edit"}
+          onCancel={() => setCropTarget(null)}
+          onUseOriginal={cropTarget.mode === "capture" ? handleUseOriginalCaptured : undefined}
+          onConfirm={handleConfirmCrop}
+        />
+      )}
 
       {toast && (
         <div className="no-print fixed bottom-5 right-5 z-50 rounded-lg bg-brand-blue-dark px-4 py-2.5 text-xs font-semibold text-white shadow-lg ring-1 ring-brand-gold/60">

@@ -10,6 +10,12 @@ import {
 } from "../src/utils/calculations.js";
 import { buildCsv, buildTsv, getExportFilename } from "../src/utils/export.js";
 import { buildPdfTablePayload } from "../src/utils/pdfExport.js";
+import {
+  MIN_CROP_SIZE,
+  clampCropRect,
+  computePixelCropRect,
+  resizeCropRect,
+} from "../src/utils/imageCrop.js";
 
 describe("calculations", () => {
   it("rounds cleanly to 2 decimals without -0", () => {
@@ -170,5 +176,42 @@ describe("exports (PDF, TSV, CSV)", () => {
     ]);
     expect(payload.foot).toEqual([["Total", "", "", "PHP 156.00"]]);
     expect(JSON.stringify(payload)).not.toContain("₱");
+  });
+});
+
+describe("image crop geometry", () => {
+  it("clamps crop rectangles within [0..1] and enforces minimum size", () => {
+    expect(clampCropRect({ x: -0.2, y: 0.9, width: 0.02, height: 0.5 })).toEqual({
+      x: 0,
+      y: 0.5,
+      width: MIN_CROP_SIZE,
+      height: 0.5,
+    });
+  });
+
+  it("moves and resizes crop rectangles without inverting or leaving bounds", () => {
+    const start = { x: 0.2, y: 0.2, width: 0.5, height: 0.5 };
+    const moved = resizeCropRect(start, "move", 0.4, -0.3);
+    expect(moved.x).toBeCloseTo(0.5);
+    expect(moved.y).toBeCloseTo(0);
+    expect(moved.width).toBeCloseTo(0.5);
+    expect(moved.height).toBeCloseTo(0.5);
+
+    const shrunk = resizeCropRect(start, "nw", 0.6, 0.6);
+    expect(shrunk.x).toBeCloseTo(0.7 - MIN_CROP_SIZE);
+    expect(shrunk.y).toBeCloseTo(0.7 - MIN_CROP_SIZE);
+    expect(shrunk.width).toBeCloseTo(MIN_CROP_SIZE);
+    expect(shrunk.height).toBeCloseTo(MIN_CROP_SIZE);
+  });
+
+  it("computes clamped pixel crop coordinates from normalized rect", () => {
+    expect(
+      computePixelCropRect({ x: 0.1, y: 0.25, width: 0.5, height: 0.5 }, 1000, 800)
+    ).toEqual({
+      sx: 100,
+      sy: 200,
+      sw: 500,
+      sh: 400,
+    });
   });
 });
