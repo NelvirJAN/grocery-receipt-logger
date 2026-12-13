@@ -334,17 +334,17 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-12 text-[#0F172A]">
+    <div className="min-h-screen overflow-x-clip bg-[#F8FAFC] pb-12 text-[#0F172A]">
       {/* Top App Bar */}
       <header className="no-print border-b border-[#E2E8F0] border-t-4 border-t-brand-blue bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3 sm:px-6">
-          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+          <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
             <img
               src={mcgiLogo}
               alt="MCGI Lacson Ingkong Store"
-              className="h-10 w-auto shrink-0 select-none object-contain sm:h-12"
+              className="h-9 w-auto shrink-0 select-none object-contain sm:h-12"
             />
-            <div className="border-l border-[#E2E8F0] pl-3 sm:pl-4">
+            <div className="min-w-0 flex-1 border-l border-[#E2E8F0] pl-3 sm:pl-4">
               <h1 className="text-base font-bold leading-tight text-[#0F172A]">
                 Grocery Receipt Logger
               </h1>
@@ -356,7 +356,7 @@ export function App() {
         </div>
       </header>
 
-      <main className="mx-auto mt-5 max-w-4xl space-y-4 px-4 sm:px-6">
+      <main className="mx-auto mt-5 min-w-0 max-w-4xl space-y-4 px-3 sm:px-6">
         {geminiConfigured === false && (
           <div className="no-print flex items-start gap-2.5 rounded-xl border border-brand-gold-dark/40 bg-brand-gold-soft px-4 py-3 text-xs text-brand-gold-ink">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-brand-gold-dark" />
@@ -403,7 +403,7 @@ export function App() {
         />
 
         {/* Digital Paper Sheet */}
-        <section className="print-sheet rounded-xl border border-[#E2E8F0] border-t-4 border-t-brand-blue bg-white p-4 shadow-sm sm:p-6">
+        <section className="print-sheet min-w-0 rounded-xl border border-[#E2E8F0] border-t-4 border-t-brand-blue bg-white p-3.5 shadow-sm sm:p-6">
           <HeaderBlock
             date={sheet.date}
             headerLabel={sheet.headerLabel}

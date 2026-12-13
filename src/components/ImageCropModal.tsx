@@ -47,6 +47,7 @@ export function ImageCropModal({
   onConfirm,
 }: ImageCropModalProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const stageContainerRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const sourceRef = useRef<LoadedImageSource | null>(null);
 
@@ -54,8 +55,29 @@ export function ImageCropModal({
   const [rotation, setRotation] = useState<RotationDegrees>(0);
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [previewReady, setPreviewReady] = useState(false);
+  const [rotatedDims, setRotatedDims] = useState<{ width: number; height: number } | null>(null);
+  const [containerBox, setContainerBox] = useState<{ width: number; height: number } | null>(null);
   const [decodeError, setDecodeError] = useState<string | null>(null);
   const [isApplying, setIsApplying] = useState(false);
+
+  // Measure available stage container box so image always fits inside the mobile viewport
+  useEffect(() => {
+    const el = stageContainerRef.current;
+    if (!el) return;
+    const measure = () => {
+      const w = Math.max(120, el.clientWidth - 32);
+      const h = Math.max(120, el.clientHeight - 32);
+      setContainerBox({ width: w, height: h });
+    };
+    measure();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
 
   // Load image source once per file
   useEffect(() => {
@@ -91,8 +113,23 @@ export function ImageCropModal({
   // Draw rotated preview whenever image or rotation changes
   useEffect(() => {
     if (!previewReady || !sourceRef.current || !canvasRef.current) return;
-    drawRotatedImageToCanvas(sourceRef.current, canvasRef.current, rotation, 1200);
+    const dims = drawRotatedImageToCanvas(sourceRef.current, canvasRef.current, rotation, 1200);
+    setRotatedDims(dims);
   }, [previewReady, rotation]);
+
+  const stageSize =
+    rotatedDims && containerBox
+      ? (() => {
+          const scale = Math.min(
+            containerBox.width / rotatedDims.width,
+            containerBox.height / rotatedDims.height
+          );
+          return {
+            width: Math.max(1, Math.floor(rotatedDims.width * scale)),
+            height: Math.max(1, Math.floor(rotatedDims.height * scale)),
+          };
+        })()
+      : null;
 
   // Handle pointer dragging across the viewport
   useEffect(() => {
@@ -176,30 +213,30 @@ export function ImageCropModal({
       role="dialog"
       aria-modal="true"
       aria-label="Crop Photo"
-      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-5"
+      className="no-print fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-slate-950/80 p-2 backdrop-blur-sm sm:p-5"
     >
-      <div className="flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#CBD5E1] bg-white shadow-2xl">
+      <div className="flex h-[88dvh] max-h-[760px] w-full max-w-[calc(100vw-1rem)] min-w-0 flex-col overflow-hidden rounded-2xl border border-[#CBD5E1] bg-white shadow-2xl sm:max-w-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] border-t-4 border-t-brand-blue px-4 py-3">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-brand-blue-soft text-brand-blue">
+        <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] border-t-4 border-t-brand-blue px-3 py-2.5 sm:px-4 sm:py-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-brand-blue-soft text-brand-blue">
               <Crop className="h-4 w-4" />
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-[#0F172A]">Crop Photo</h2>
-              <p className="text-[11px] text-[#334155]">
-                Drag corners or edges to frame your receipt or list
+            <div className="min-w-0">
+              <h2 className="truncate text-sm font-bold text-[#0F172A]">Crop Photo</h2>
+              <p className="truncate text-[11px] text-[#334155]">
+                Drag corners or edges to frame receipt
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               disabled={!previewReady || isApplying}
               onClick={handleRotate}
               title="Rotate 90° clockwise"
-              className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-medium text-[#334155] transition hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs font-medium text-[#334155] transition hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue disabled:opacity-50 sm:px-2.5"
             >
               <RotateCw className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Rotate</span>
@@ -210,7 +247,7 @@ export function ImageCropModal({
               disabled={!previewReady || isApplying}
               onClick={handleReset}
               title="Reset to full photo"
-              className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-medium text-[#334155] transition hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs font-medium text-[#334155] transition hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue disabled:opacity-50 sm:px-2.5"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Full</span>
@@ -229,7 +266,10 @@ export function ImageCropModal({
         </div>
 
         {/* Crop Canvas Stage */}
-        <div className="flex flex-1 items-center justify-center overflow-hidden bg-slate-900 p-3 sm:p-5">
+        <div
+          ref={stageContainerRef}
+          className="flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden bg-slate-900 p-4"
+        >
           {decodeError ? (
             <div className="max-w-sm rounded-xl bg-white/10 p-4 text-center text-xs text-white">
               <p>{decodeError}</p>
@@ -237,106 +277,128 @@ export function ImageCropModal({
           ) : (
             <div
               ref={stageRef}
-              className="relative inline-block overflow-hidden rounded shadow-lg select-none"
+              style={{
+                width: stageSize ? `${stageSize.width}px` : "0px",
+                height: stageSize ? `${stageSize.height}px` : "0px",
+              }}
+              className="relative shrink-0 select-none rounded shadow-lg"
             >
               <canvas
                 ref={canvasRef}
-                className="block max-h-[58vh] max-w-full w-auto h-auto select-none"
+                className={`block h-full w-full rounded select-none ${
+                  stageSize ? "opacity-100" : "opacity-0"
+                }`}
               />
 
-              {previewReady && (
-                <div
-                  onPointerDown={startDrag("move")}
-                  style={{
-                    left: `${crop.x * 100}%`,
-                    top: `${crop.y * 100}%`,
-                    width: `${crop.width * 100}%`,
-                    height: `${crop.height * 100}%`,
-                    boxShadow: "0 0 0 9999px rgba(15, 23, 42, 0.62)",
-                  }}
-                  className="absolute cursor-move border-2 border-white touch-none"
-                >
-                  {/* Rule of thirds guides */}
-                  <div className="pointer-events-none absolute inset-x-0 top-1/3 border-t border-white/30" />
-                  <div className="pointer-events-none absolute inset-x-0 top-2/3 border-t border-white/30" />
-                  <div className="pointer-events-none absolute inset-y-0 left-1/3 border-l border-white/30" />
-                  <div className="pointer-events-none absolute inset-y-0 left-2/3 border-l border-white/30" />
+              {previewReady && stageSize && (
+                <>
+                  {/* Dark outer mask clipped cleanly to the photo bounds */}
+                  <div className="pointer-events-none absolute inset-0 overflow-hidden rounded">
+                    <div
+                      style={{
+                        left: `${crop.x * 100}%`,
+                        top: `${crop.y * 100}%`,
+                        width: `${crop.width * 100}%`,
+                        height: `${crop.height * 100}%`,
+                        boxShadow: "0 0 0 9999px rgba(15, 23, 42, 0.62)",
+                      }}
+                      className="absolute"
+                    />
+                  </div>
 
-                  {/* Corner Handles */}
-                  <button
-                    type="button"
-                    aria-label="Resize top-left corner"
-                    onPointerDown={startDrag("nw")}
-                    className="absolute -left-3 -top-3 flex h-7 w-7 cursor-nwse-resize items-center justify-center touch-none"
+                  {/* Interactive crop frame + unclipped edge/corner handles */}
+                  <div
+                    onPointerDown={startDrag("move")}
+                    style={{
+                      left: `${crop.x * 100}%`,
+                      top: `${crop.y * 100}%`,
+                      width: `${crop.width * 100}%`,
+                      height: `${crop.height * 100}%`,
+                    }}
+                    className="absolute cursor-move border-2 border-white touch-none"
                   >
-                    <span className="h-3.5 w-3.5 rounded-sm border-2 border-white bg-brand-blue shadow" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Resize top-right corner"
-                    onPointerDown={startDrag("ne")}
-                    className="absolute -right-3 -top-3 flex h-7 w-7 cursor-nesw-resize items-center justify-center touch-none"
-                  >
-                    <span className="h-3.5 w-3.5 rounded-sm border-2 border-white bg-brand-blue shadow" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Resize bottom-left corner"
-                    onPointerDown={startDrag("sw")}
-                    className="absolute -bottom-3 -left-3 flex h-7 w-7 cursor-nesw-resize items-center justify-center touch-none"
-                  >
-                    <span className="h-3.5 w-3.5 rounded-sm border-2 border-white bg-brand-blue shadow" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Resize bottom-right corner"
-                    onPointerDown={startDrag("se")}
-                    className="absolute -bottom-3 -right-3 flex h-7 w-7 cursor-nwse-resize items-center justify-center touch-none"
-                  >
-                    <span className="h-3.5 w-3.5 rounded-sm border-2 border-white bg-brand-blue shadow" />
-                  </button>
+                    {/* Rule of thirds guides */}
+                    <div className="pointer-events-none absolute inset-x-0 top-1/3 border-t border-white/30" />
+                    <div className="pointer-events-none absolute inset-x-0 top-2/3 border-t border-white/30" />
+                    <div className="pointer-events-none absolute inset-y-0 left-1/3 border-l border-white/30" />
+                    <div className="pointer-events-none absolute inset-y-0 left-2/3 border-l border-white/30" />
 
-                  {/* Edge Handles */}
-                  <button
-                    type="button"
-                    aria-label="Resize top edge"
-                    onPointerDown={startDrag("n")}
-                    className="absolute -top-3 left-1/2 flex h-6 w-10 -translate-x-1/2 cursor-ns-resize items-center justify-center touch-none"
-                  >
-                    <span className="h-1.5 w-6 rounded-full border border-white bg-brand-gold shadow" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Resize bottom edge"
-                    onPointerDown={startDrag("s")}
-                    className="absolute -bottom-3 left-1/2 flex h-6 w-10 -translate-x-1/2 cursor-ns-resize items-center justify-center touch-none"
-                  >
-                    <span className="h-1.5 w-6 rounded-full border border-white bg-brand-gold shadow" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Resize left edge"
-                    onPointerDown={startDrag("w")}
-                    className="absolute -left-3 top-1/2 flex h-10 w-6 -translate-y-1/2 cursor-ew-resize items-center justify-center touch-none"
-                  >
-                    <span className="h-6 w-1.5 rounded-full border border-white bg-brand-gold shadow" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Resize right edge"
-                    onPointerDown={startDrag("e")}
-                    className="absolute -right-3 top-1/2 flex h-10 w-6 -translate-y-1/2 cursor-ew-resize items-center justify-center touch-none"
-                  >
-                    <span className="h-6 w-1.5 rounded-full border border-white bg-brand-gold shadow" />
-                  </button>
-                </div>
+                    {/* Corner Handles */}
+                    <button
+                      type="button"
+                      aria-label="Resize top-left corner"
+                      onPointerDown={startDrag("nw")}
+                      className="absolute -left-3 -top-3 flex h-7 w-7 cursor-nwse-resize items-center justify-center touch-none"
+                    >
+                      <span className="h-3.5 w-3.5 rounded-sm border-2 border-white bg-brand-blue shadow" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Resize top-right corner"
+                      onPointerDown={startDrag("ne")}
+                      className="absolute -right-3 -top-3 flex h-7 w-7 cursor-nesw-resize items-center justify-center touch-none"
+                    >
+                      <span className="h-3.5 w-3.5 rounded-sm border-2 border-white bg-brand-blue shadow" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Resize bottom-left corner"
+                      onPointerDown={startDrag("sw")}
+                      className="absolute -bottom-3 -left-3 flex h-7 w-7 cursor-nesw-resize items-center justify-center touch-none"
+                    >
+                      <span className="h-3.5 w-3.5 rounded-sm border-2 border-white bg-brand-blue shadow" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Resize bottom-right corner"
+                      onPointerDown={startDrag("se")}
+                      className="absolute -bottom-3 -right-3 flex h-7 w-7 cursor-nwse-resize items-center justify-center touch-none"
+                    >
+                      <span className="h-3.5 w-3.5 rounded-sm border-2 border-white bg-brand-blue shadow" />
+                    </button>
+
+                    {/* Edge Handles */}
+                    <button
+                      type="button"
+                      aria-label="Resize top edge"
+                      onPointerDown={startDrag("n")}
+                      className="absolute -top-3 left-1/2 flex h-6 w-10 -translate-x-1/2 cursor-ns-resize items-center justify-center touch-none"
+                    >
+                      <span className="h-1.5 w-6 rounded-full border border-white bg-brand-gold shadow" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Resize bottom edge"
+                      onPointerDown={startDrag("s")}
+                      className="absolute -bottom-3 left-1/2 flex h-6 w-10 -translate-x-1/2 cursor-ns-resize items-center justify-center touch-none"
+                    >
+                      <span className="h-1.5 w-6 rounded-full border border-white bg-brand-gold shadow" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Resize left edge"
+                      onPointerDown={startDrag("w")}
+                      className="absolute -left-3 top-1/2 flex h-10 w-6 -translate-y-1/2 cursor-ew-resize items-center justify-center touch-none"
+                    >
+                      <span className="h-6 w-1.5 rounded-full border border-white bg-brand-gold shadow" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Resize right edge"
+                      onPointerDown={startDrag("e")}
+                      className="absolute -right-3 top-1/2 flex h-10 w-6 -translate-y-1/2 cursor-ew-resize items-center justify-center touch-none"
+                    >
+                      <span className="h-6 w-1.5 rounded-full border border-white bg-brand-gold shadow" />
+                    </button>
+                  </div>
+                </>
               )}
             </div>
           )}
         </div>
 
         {/* Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 sm:px-4 sm:py-3">
           <button
             type="button"
             disabled={isApplying}
