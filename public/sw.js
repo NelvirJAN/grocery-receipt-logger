@@ -1,4 +1,4 @@
-const CACHE_NAME = "grocery-receipt-logger-v2";
+const CACHE_NAME = "grocery-receipt-logger-v3";
 const CORE_ASSETS = [
   "/",
   "/manifest.webmanifest",

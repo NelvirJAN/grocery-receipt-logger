@@ -334,7 +334,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#F8FAFC] pb-12 text-[#0F172A]">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#F8FAFC] pb-12 text-[#0F172A]">
       {/* Top App Bar */}
       <header className="no-print border-b border-[#E2E8F0] border-t-4 border-t-brand-blue bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3 sm:px-6">
@@ -438,7 +438,7 @@ export function App() {
       )}
 
       {toast && (
-        <div className="no-print fixed bottom-5 right-5 z-50 rounded-lg bg-brand-blue-dark px-4 py-2.5 text-xs font-semibold text-white shadow-lg ring-1 ring-brand-gold/60">
+        <div className="no-print fixed bottom-5 right-5 z-50 max-w-[calc(100vw-2rem)] rounded-lg bg-brand-blue-dark px-4 py-2.5 text-xs font-semibold text-white shadow-lg ring-1 ring-brand-gold/60">
           {toast}
         </div>
       )}

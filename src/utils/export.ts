@@ -67,9 +67,13 @@ export async function copyTsvToClipboard(sheet: SheetData): Promise<void> {
   textarea.style.position = "fixed";
   textarea.style.left = "-9999px";
   document.body.appendChild(textarea);
-  textarea.select();
-  const ok = document.execCommand("copy");
-  document.body.removeChild(textarea);
+  let ok = false;
+  try {
+    textarea.select();
+    ok = document.execCommand("copy");
+  } finally {
+    document.body.removeChild(textarea);
+  }
   if (!ok) {
     throw new Error("Could not copy to clipboard.");
   }

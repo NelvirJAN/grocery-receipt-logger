@@ -292,17 +292,43 @@ export function ImageCropModal({
 
               {previewReady && stageSize && (
                 <>
-                  {/* Dark outer mask clipped cleanly to the photo bounds */}
+                  {/* Dark outer scrim bounded strictly to 0%..100% (no 9999px shadow) */}
                   <div className="pointer-events-none absolute inset-0 overflow-hidden rounded">
                     <div
                       style={{
-                        left: `${crop.x * 100}%`,
-                        top: `${crop.y * 100}%`,
-                        width: `${crop.width * 100}%`,
-                        height: `${crop.height * 100}%`,
-                        boxShadow: "0 0 0 9999px rgba(15, 23, 42, 0.62)",
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: `${crop.y * 100}%`,
                       }}
-                      className="absolute"
+                      className="absolute bg-slate-950/60"
+                    />
+                    <div
+                      style={{
+                        top: `${(crop.y + crop.height) * 100}%`,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                      }}
+                      className="absolute bg-slate-950/60"
+                    />
+                    <div
+                      style={{
+                        top: `${crop.y * 100}%`,
+                        left: 0,
+                        width: `${crop.x * 100}%`,
+                        height: `${crop.height * 100}%`,
+                      }}
+                      className="absolute bg-slate-950/60"
+                    />
+                    <div
+                      style={{
+                        top: `${crop.y * 100}%`,
+                        left: `${(crop.x + crop.width) * 100}%`,
+                        right: 0,
+                        height: `${crop.height * 100}%`,
+                      }}
+                      className="absolute bg-slate-950/60"
                     />
                   </div>
 

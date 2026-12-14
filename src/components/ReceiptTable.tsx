@@ -173,8 +173,8 @@ export function ReceiptTable({
   };
 
   return (
-    <div className="mt-4">
-      <div className="overflow-x-auto rounded-lg border border-[#CBD5E1]">
+    <div className="mt-4 w-full max-w-full min-w-0">
+      <div className="w-full max-w-full overflow-x-auto rounded-lg border border-[#CBD5E1]">
         <table className="print-table w-full min-w-[540px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b-2 border-brand-blue/25 bg-brand-blue-soft text-xs font-semibold uppercase tracking-wide text-brand-blue-dark">
